@@ -125,6 +125,14 @@ details.disclosure>.body{border:1px solid #cdbf93;border-top:0;border-radius:0 0
 .mapbox.full .mapleft{left:calc(8px + env(safe-area-inset-left,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px))}
 .mapbox.full .fsexit{left:calc(8px + env(safe-area-inset-left,0px));top:calc(8px + env(safe-area-inset-top,0px))}
 html.fsmode,html.fsmode body{overflow:hidden;overscroll-behavior:none}
+/* the one big button in full screen (Show Santa's best route, then Pause or Play, then Exit full screen and compare): above the + and - buttons on a narrow screen, between the corner buttons on a wide one */
+@media (max-width:479.98px){.mapbox.full .hud{top:calc(60px + env(safe-area-inset-top,0px))}}   /* a narrow screen: the distance counter goes under the Exit button, so that neither hides the other */
+.mapact{position:absolute;left:8px;right:8px;bottom:112px;z-index:3;display:none;justify-content:center;pointer-events:none}
+.mapbox.full .mapact{display:flex;left:calc(8px + env(safe-area-inset-left,0px));right:calc(8px + env(safe-area-inset-right,0px));bottom:calc(112px + env(safe-area-inset-bottom,0px))}
+.mapact .actbtn{pointer-events:auto;min-height:48px;max-width:100%;padding:8px 24px;border-radius:24px;font-size:17px;line-height:1.2;text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+.mapact .actbtn[hidden]{display:none}
+.mapact .actbtn:not(.primary){border:2px solid #7b8494;background:rgba(255,253,246,.97);font-weight:650}
+@media (min-width:640px), (orientation:landscape) and (min-width:480px){.mapbox.full .mapact{left:calc(124px + env(safe-area-inset-left,0px));right:calc(68px + env(safe-area-inset-right,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px))}}
 .gesturehint{position:absolute;left:0;right:0;top:0;bottom:0;z-index:4;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(18,44,36,.62);color:#fff;font-weight:650;font-size:18px;line-height:1.3;text-align:center;pointer-events:none}
 .storycue{display:none;grid-column:1;justify-self:start;align-items:center;min-height:44px;margin:0;padding:0 2px;border:0;background:none;color:var(--focus);font:inherit;font-weight:650;text-decoration:underline;cursor:pointer;text-align:left}
 .touchhelp{display:none;margin-top:6px;font-size:13.5px}
@@ -132,6 +140,7 @@ html.fsmode,html.fsmode body{overflow:hidden;overscroll-behavior:none}
 @media (pointer:coarse){.touchhelp{display:block}}
 .mapbox{position:relative;width:100%;aspect-ratio:4/3;border-radius:12px;overflow:hidden;border:2px solid var(--green);background:#f1eee3;touch-action:pan-x pan-y}
 .mapbox:focus-visible{outline-offset:3px}
+.mapbox{scroll-margin-top:12px}
 #map{position:absolute;top:0;left:0;right:0;bottom:0;width:100%;height:100%;display:block;user-select:none;-webkit-user-select:none}
 #map.grabbing{cursor:grabbing}
 #mapBack{position:absolute;top:0;left:0;right:0;bottom:0;width:100%;height:100%;display:block;pointer-events:none;will-change:transform}   /* its own layer: drawn once, not on every frame of Santa's drive */
@@ -475,6 +484,11 @@ html.broken .langbox,html.broken .eyebrow,html.broken .lead,html.broken main>*:n
             <button type="button" class="zbtn pill" id="mapUndo" disabled><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5"/><path d="M4 10h10a6 6 0 0 1 0 12h-4"/></svg><span data-i18n="undoShort">Undo</span></button>
             <button type="button" class="zbtn" id="fsEnter" data-i18n-aria="fullEnter" aria-label="Full screen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
           </div>
+          <div class="mapact" id="mapAct">
+            <button type="button" class="btn primary actbtn" id="mapGo" hidden data-i18n="reveal">Show Santa's best route</button>
+            <button type="button" class="btn actbtn" id="mapPlay" hidden>Pause</button>
+            <button type="button" class="btn primary actbtn" id="mapCompare" hidden data-i18n="fsCompare">Exit full screen and compare</button>
+          </div>
           <button type="button" class="zbtn pill fsexit" id="fsExit" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span data-i18n="fullExit">Exit full screen</span></button>
           <div class="gesturehint" id="gestureHint" hidden aria-hidden="true" data-i18n="gestureHint">Use two fingers to move and zoom the map</div>
         </div>
@@ -644,7 +658,7 @@ const DATA = {"labels":[{"t":"Talamona","X":-289.0,"Y":63.3,"a":0,"c":"place"},{
 'use strict';
 
 /* ------------------------------------------------------------------ text (all user-facing strings live here) */
-const I18N = {"en": {"eyebrow": "Graph theory · Traveling salesman problem", "title": "Can you catch Santa?", "lead": "Santa visits all 15 presepi (nativity scenes) of Talamona and comes home. Can you find a round trip as short as his?", "introTitle": "How to play", "intro1Title": "Your mission", "intro1": "Santa visits all 15 presepi (Christmas nativity scenes) of Talamona once each and ends up back where he began, traveling as little as possible. Click the presepi in the order you think is best. The first one you click is your start and finish. Mathematicians call this the traveling salesman problem.", "intro2Title": "Why it is hard", "intro2": "With {n} stops there are {count} different round trips. Add one more stop and that number grows {n} times larger. Checking the trips one by one soon becomes impossible. Can you find a round trip as short as Santa’s?", "intro3Title": "What to do next", "intro3": "When you have clicked all 15 presepi, press the red button “Show Santa’s best route” and watch Santa go. His sleigh drives the shortest round trip, and then you see how yours compares. If your trip is exactly as short as his, you caught Santa!", "mapTitle": "Map and journey", "mapViewLabel": "Map view", "mapBoxLabel": "Map of Talamona. Press plus or minus to zoom, the arrow keys to move.", "mapAlt": "Map of Talamona with the 15 presepi marked by numbered stars. Click a star to add it to your trip. The list of the 15 presepi does the same.", "zoomIn": "Zoom in", "zoomOut": "Zoom out", "viewAll": "Whole map", "viewCenter": "Town center", "mapCredit": "Map data © OpenStreetMap contributors. Shading and contour lines (every 25 m) show the height of the ground.", "panelTitle": "Your trip", "tripEmpty": "Click a presepe on the map, or press its name in the list, to start. The first one is your start and finish.", "tripStatus": "{k} of {n} presepi visited", "tripNext": "Click the next presepe.", "tripComplete": "All {n} presepi visited and you are back at the start. Press “Show Santa’s best route” to compare.", "tripDistLabel": "Your distance:", "tripDistSoFar": "Your distance so far", "tripDistDone": "Your round trip", "tripDistRevealed": "Your trip", "undo": "Undo last stop", "restart": "Start over", "reveal": "Show Santa's best route", "tryAgain": "Try again", "replaySanta": "Replay Santa's trip", "attemptsLine": "Round trips finished: {a}. Your best: {dist}.", "attemptsLineVs": "Round trips finished: {a}. Your best: {dist}, {pct}% longer than Santa’s.", "attemptsLineCaught": "Round trips finished: {a}. Your best: {dist}, as short as Santa’s.", "pickSummary": "The 15 presepi: click one to add it to your trip", "picksLabel": "The 15 presepi", "pickAria": "Add presepe {id}, {name}, to your trip", "pickDoneAria": "Presepe {id}, {name}, is stop {k} of your trip", "pickLockedAria": "Presepe {id}, {name}", "stopWord": "Stop {k}", "panelHelp": "Click “Read” to see the photo and read the story of a presepe.", "close": "Close", "read": "Read", "readAria": "Read about presepe {id}: {name}", "photoCredit": "Photo from the brochure “I Presepi delle Contrade” (Pro Loco Talamona)", "photoAlt": "Photograph of the presepe {name}", "infoAdd": "Add to my trip", "infoVisited": "This is stop {k} of your trip.", "infoInTrip": "This presepe is in your trip.", "statusOpen": "Always open to view", "statusStaffed": "Staffed: 10 am to 12 noon and 2 pm to 10 pm", "csTitle": "How the computer sees it: the weighted graph and the distance table", "csSub": "Open to see the nodes, the edges, the numbers, and how it gets solved", "csIntro": "The computer does not see a map. Each presepe becomes a node (also called a vertex). Every pair of nodes is joined by an edge that carries a number, its weight: the walking distance in meters. A round trip is a loop through all the nodes, and the best round trip is the loop whose weights add up to the least. The nodes sit in a circle only to keep the picture tidy: their positions mean nothing, only the numbers on the edges do. Add up the numbers on a loop and you get its length.", "solveTitle": "How it gets solved", "solveText": "Computers do not have to check every possible route. They can save the shortest ways to visit small groups of towns and use those results to build longer routes. They can also rule out whole groups of routes at once by showing that none can beat the best route found so far. In 2004, researchers found a tour through 24,978 locations in Sweden and proved that no shorter tour was possible. More at math.uwaterloo.ca/tsp (University of Waterloo).", "wgTitle": "The weighted graph", "wgLabel": "Weighted graph of the 15 presepi", "wgHint": "{k} nodes and {e} edges, one for every pair. The green edges and numbers show the distances from presepe {id}, {name}. Click another node to see its distances.", "wgHintYou": "Your trip is drawn dashed blue.", "wgHintTour": "Santa’s best round trip is drawn in red.", "wgHintBoth": "Red edges: only Santa’s trip uses them. Blue dashed edges: only your trip uses them. Purple edges: both trips use them. Use the buttons under the map to show one trip at a time.", "wgNodeLabel": "Presepe {id}, {name}. Show its distances.", "legFocus": "distances from the chosen node", "legTour": "Santa’s best round trip", "legYou": "your trip", "legOther": "other pairs", "legTourOnly": "only Santa’s trip", "legYouOnly": "only your trip", "legBoth": "both trips", "cmpShow": "On the map:", "cmpGroup": "Compare the two trips on the map", "cmpBoth": "Both trips", "cmpSanta": "Santa’s trip", "cmpYou": "Your trip", "cmpLegBoth": "In both trips: {what}", "cmpLegSanta": "Only Santa’s: {what}", "cmpLegYou": "Only yours: {what}", "cmpLegSantaAll": "Santa’s trip: {what}", "cmpLegYouAll": "Your trip: {what}", "cmpNone": "none", "legOne": "leg", "legMany": "legs", "tableTitle": "The same numbers as a table (meters)", "tableHelp": "Row and column numbers are the presepi. Red cells are the legs of Santa’s best trip once you have asked to see it; blue frames mark the legs of your trip; purple cells are legs that both trips use.", "starName": "Presepe {id}: {name}, {address}", "tagStart": "Start", "pause": "Pause", "play": "Play", "replay": "Replay", "prevStop": "Previous stop", "nextStop": "Next stop", "progressLabel": "Santa’s journey", "progressText": "Stop {k} of {n}", "speedWord": "Speed", "speedLabel": "Speed", "follow": "Follow Santa", "playerLabel": "Santa’s journey controls", "captionBuildEmpty": "Click a presepe to start your trip. It will be your start and finish.", "captionBuild": "Stop {k} of {n}: presepe {id}, {name}. {dist} so far. Click the next presepe.", "captionBuildDone": "Back at the start: your round trip is {dist}. Press “Show Santa’s best route” to compare.", "captionStart": "Stop 1 of {n}: Santa sets off from presepe {id}, {name} ({address}).", "captionStop": "Stop {k} of {n}: presepe {id}, {name} ({address}).", "captionMoving": "On the way to stop {k} of {n}: presepe {id}, {name}.", "captionHomeWay": "On the way home to presepe {id}, {name}.", "captionHome": "Santa is back home at presepe {id}, {name}. His round trip: {dist}.", "sofar": "{dist} so far", "verdictCaught": "You caught Santa!", "verdictClose": "So close!", "verdictGood": "Good try!", "verdictFar": "Santa is well ahead this time", "verdictIncomplete": "Santa wins this round", "cmpCaught": "Your round trip is exactly as short as his: {dist}. Mathematicians would say you found an optimal tour.", "cmpLonger": "Santa’s best trip is {santa}. Yours is {you}, which is {pct}% longer.", "cmpIncomplete": "You visited {k} of {n} presepi. Santa visits all {n} and comes home in {santa}.", "fact1": "Out of {count} possible round trips, none is shorter than Santa’s. The computer did not try them all: it reuses partial answers (a method called dynamic programming).", "fact2": "A shortest loop stays a shortest loop wherever you start and whichever way you go around it. The starting presepe only decides where the loop begins, so your start was fair.", "fact4": "Fifteen presepi are within reach of a patient person. With 25 there would be more than 300,000 billion billion different round trips: at a billion trips per second, checking them one by one would take about 10 million years.", "fact3": "If Santa always went to the nearest presepe he had not visited yet, his trip would be {dist} long, which is {pct}% longer.", "fact3Same": "If Santa always went to the nearest presepe he had not visited yet, he would get {dist}. Here that rule happens to find the best trip too, but it does not always.", "legsTitle": "Santa’s best trip, stop by stop", "yourTitle": "Your trip, stop by stop", "yourNone": "You did not visit any presepe.", "legLine": "{a} {an} → {b} {bn}: {dist}", "legHome": "{a} {an} → {b} {bn} (back home): {dist}", "matrixLabel": "Distance table", "matrixCaption": "Walking distance in meters between the 15 presepi", "from": "From", "unitM": "{n} m", "unitKm": "{n} km", "dlgKeep": "Keep building", "dlgReveal": "Show Santa’s route", "dlgRevealTitle": "Show Santa’s route now?", "dlgRevealText": "Your trip is not finished ({k} of {n} presepi). If you look now, this try will not count as a finished round trip.", "dlgRestartTitle": "Start over?", "dlgKeepTrip": "Keep my trip", "dlgDiscard": "Discard my trip", "dlgRestartText": "Your trip so far ({k} stops, {dist}) will be thrown away.", "tipShared": "Your trip uses {k} of the {n} legs of Santa’s trip (marked ✓ in the list below; direction does not matter). Try again and see which changes shorten your trip.", "caughtOther": "Your loop is not the same as Santa’s, but it is just as short: there can be more than one shortest loop.", "yourLegsNote": "✓ = Santa’s trip uses this leg too, in either direction.", "hudYou": "You: {dist} · {k} of {n}", "hudSanta": "Santa: {dist} so far", "hudSantaDone": "Santa: {dist}", "hudBoth": "Santa {santa} · You {you}", "seeResult": "See how you did", "openCS": "See the nodes, edges, and numbers behind this answer", "playerHint": "Use “Next stop” to follow Santa, or drag the slider to the end to see how you did.", "pickMenuLabel": "Which presepe did you mean?", "wgAnnounce": "Distances from presepe {id}, {name}, to presepe {list}.", "wgHintNone": "{k} nodes and {e} edges, one for every pair. Click a node to see its distances to all the others.", "dataCredit": "Map data © OpenStreetMap contributors (ODbL). Heights: EU-DEM v1.1, Copernicus programme. The list of presepi, the descriptions, and the photos come from the brochure “I Presepi delle Contrade” (37th edition, 19 December 2026 to 6 January 2027, Pro Loco Talamona); this page is not an official publication and the English text is a translation.", "annAdded": "Stop {k}: presepe {id}, {name}. {dist} so far.", "annComplete": "All {n} presepi visited. Your round trip is {dist}.", "annUndo": "Removed the last stop. {k} of {n} presepi visited.", "annRestart": "Your trip was cleared. Click a presepe to start again.", "annReveal": "Santa is on his way.", "annDone": "Santa is back home. His round trip: {dist}. The comparison is shown below the map.", "santaLabelSoFar": "Santa’s trip so far", "santaLabelDone": "Santa’s best trip", "deltaLonger": "Yours is {diff} longer ({pct}% more).", "deltaSame": "Yours is exactly as short as Santa’s.", "dlgStartTitle": "Where should Santa start?", "dlgStartText": "You have not built a trip. Choose the presepe where Santa starts, then watch his route; this try will not count as a finished round trip.", "dlgStartLabel": "Santa starts at", "dlgStartPlaceholder": "Choose a presepe…", "credit": "Made by <b>Dovid Fein<\/b> and <b>Manuela Barbieri<\/b>.", "gestureHint": "Use two fingers to move and zoom the map", "mapTouchHelp": "Pinch with two fingers to zoom, and drag with two fingers to move the map. One finger scrolls the page.", "wgTouchHelp": "Pinch with two fingers to zoom in on the graph, and drag with two fingers to move it. One finger scrolls the page.", "mapZoomLabel": "Zoom", "metaDesc": "Find the shortest round trip through the 15 nativity scenes of Talamona, then see Santa’s best route.", "storyCue": "Read the story ↓", "undoShort": "Undo", "fullEnter": "Full screen", "fullExit": "Exit full screen"}, "it": {"eyebrow": "Teoria dei grafi · Problema del commesso viaggiatore", "title": "Riesci a raggiungere Babbo Natale?", "lead": "Babbo Natale visita tutti i 15 presepi di Talamona e torna a casa. Sai trovare un giro breve come il suo?", "introTitle": "Come si gioca", "intro1Title": "La tua missione", "intro1": "Babbo Natale visita una volta sola tutti i 15 presepi di Talamona e torna al punto di partenza, facendo meno strada possibile. Clicca sui presepi nell’ordine che ti sembra migliore. Il primo che clicchi è il tuo punto di partenza e arrivo. I matematici chiamano questo \"il problema del commesso viaggiatore\".", "intro2Title": "Perché è difficile", "intro2": "Con {n} tappe ci sono {count} possibilità di giri diversi. Aggiungi una tappa e il numero diventa {n} volte più grande. Testare tutti i giri è impossibile! Sai trovare un giro breve come quello di Babbo Natale?", "intro3Title": "Cosa fare dopo", "intro3": "Quando hai cliccato su tutti i 15 presepi, premi il pulsante rosso “Mostra il percorso migliore di Babbo Natale” e segui Babbo Natale. La sua slitta percorre il giro più breve, confrontalo con il tuo. Se il tuo giro è breve esattamente quanto il suo, hai raggiunto Babbo Natale!", "mapTitle": "Mappa e viaggio", "mapViewLabel": "Vista della mappa", "mapBoxLabel": "Mappa di Talamona. Premi più o meno per ingrandire o ridurre, le frecce per spostarti.", "mapAlt": "Mappa di Talamona con i 15 presepi segnati da stelle numerate. Clicca sulla stella per aggiungerla al tuo giro. L’elenco dei 15 presepi fa lo stesso.", "zoomIn": "Ingrandisci", "zoomOut": "Riduci", "viewAll": "Tutta la mappa", "viewCenter": "Centro di Talamona", "mapCredit": "Dati della mappa © contributori di OpenStreetMap. Le sfumature e le curve di livello (ogni 25 m) mostrano l’altezza del terreno.", "panelTitle": "Il tuo giro", "tripEmpty": "Clicca su un presepe sulla mappa, o premi il suo nome nell’elenco, per iniziare. Il primo è il tuo punto di partenza e arrivo.", "tripStatus": "{k} presepi su {n} visitati", "tripNext": "Clicca sul presepe successivo.", "tripComplete": "Hai visitato tutti i {n} presepi e sei tornato alla partenza. Premi «Mostra il percorso migliore di Babbo Natale» per confrontare.", "tripDistLabel": "La tua distanza:", "tripDistSoFar": "La tua distanza finora", "tripDistDone": "Il tuo giro completo", "tripDistRevealed": "Il tuo giro", "undo": "Annulla l’ultima tappa", "restart": "Ricomincia", "reveal": "Mostra il percorso migliore di Babbo Natale", "tryAgain": "Riprova", "replaySanta": "Rivedi il giro di Babbo Natale", "attemptsLine": "Giri completati: {a}. Il tuo migliore: {dist}.", "attemptsLineVs": "Giri completati: {a}. Il tuo migliore: {dist}, il {pct}% più lungo di quello di Babbo Natale.", "attemptsLineCaught": "Giri completati: {a}. Il tuo migliore: {dist}, breve quanto quello di Babbo Natale.", "pickSummary": "I 15 presepi: clicca su uno per aggiungerlo al tuo giro", "picksLabel": "I 15 presepi", "pickAria": "Aggiungi il presepe {id}, {name}, al tuo giro", "pickDoneAria": "Il presepe {id}, {name}, è la tappa {k} del tuo giro", "pickLockedAria": "Presepe {id}, {name}", "stopWord": "Tappa {k}", "panelHelp": "Clicca “Leggi” per vedere la foto e leggere la storia del presepe.", "close": "Chiudi", "read": "Leggi", "readAria": "Leggi del presepe {id}: {name}", "photoCredit": "Foto dal libretto «I Presepi delle Contrade» (Pro Loco Talamona)", "photoAlt": "Fotografia del presepe {name}", "infoAdd": "Aggiungi al mio giro", "infoVisited": "Questa è la tappa {k} del tuo giro.", "infoInTrip": "Questo presepe è nel tuo giro.", "statusOpen": "Sempre visitabile", "statusStaffed": "Presidiato: 10.00–12.00 e 14.00–22.00", "csTitle": "Come lo vede il computer: il grafo pesato e la tabella delle distanze", "csSub": "Apri per vedere i nodi, gli archi, i numeri e come si risolve", "csIntro": "Il computer non vede una mappa. Ogni presepe diventa un nodo (detto anche vertice). Ogni coppia di nodi è unita da un arco che porta un numero, il suo peso: la distanza a piedi in metri. Un giro è un percorso chiuso che passa per tutti i nodi, e il giro migliore è quello i cui pesi sommati danno il totale più piccolo. I nodi sono disposti in cerchio solo per tenere in ordine il disegno: le loro posizioni non significano nulla, contano solo i numeri sugli archi. Somma i numeri di un giro e ottieni la sua lunghezza.", "solveTitle": "Come si risolve", "solveText": "I computer non devono esaminare tutti i percorsi possibili. Possono memorizzare i percorsi più brevi per visitare piccoli gruppi di località e usare quei risultati per costruire percorsi più lunghi. Possono anche scartare interi gruppi di percorsi in una volta sola, dimostrando che nessuno di essi può essere più breve del migliore trovato fino a quel momento. Nel 2004, alcuni ricercatori hanno trovato un itinerario che toccava 24.978 località in Svezia e tornava al punto di partenza. Hanno poi dimostrato che nessun itinerario più breve era possibile. Per saperne di più: math.uwaterloo.ca/tsp (University of Waterloo).", "wgTitle": "Il grafo pesato", "wgLabel": "Grafo pesato dei 15 presepi", "wgHint": "{k} nodi e {e} archi, uno per ogni coppia. Gli archi e i numeri verdi mostrano le distanze dal presepe {id}, {name}. Clicca su un altro nodo per vederne le distanze.", "wgHintYou": "Il tuo giro è disegnato in blu tratteggiato.", "wgHintTour": "Il giro migliore di Babbo Natale è disegnato in rosso.", "wgHintBoth": "Archi rossi: li usa solo il giro di Babbo Natale. Archi blu tratteggiati: li usa solo il tuo giro. Archi viola: li usano entrambi i giri. Con i pulsanti sotto la mappa puoi mostrare un giro alla volta.", "wgNodeLabel": "Presepe {id}, {name}. Mostra le sue distanze.", "legFocus": "distanze dal nodo scelto", "legTour": "il giro migliore di Babbo Natale", "legYou": "il tuo giro", "legOther": "altre coppie", "legTourOnly": "solo il giro di Babbo Natale", "legYouOnly": "solo il tuo giro", "legBoth": "entrambi i giri", "cmpShow": "Sulla mappa:", "cmpGroup": "Confronta i due giri sulla mappa", "cmpBoth": "Entrambi i giri", "cmpSanta": "Giro di Babbo Natale", "cmpYou": "Il tuo giro", "cmpLegBoth": "In entrambi i giri: {what}", "cmpLegSanta": "Solo Babbo Natale: {what}", "cmpLegYou": "Solo il tuo: {what}", "cmpLegSantaAll": "Giro di Babbo Natale: {what}", "cmpLegYouAll": "Il tuo giro: {what}", "cmpNone": "nessuno", "legOne": "tratto", "legMany": "tratti", "tableTitle": "Gli stessi numeri in una tabella (metri)", "tableHelp": "I numeri di righe e colonne sono i presepi. Le celle rosse sono i tratti del giro migliore di Babbo Natale, una volta che hai chiesto di vederlo; i riquadri blu segnano i tratti del tuo giro; le celle viola sono i tratti che usano entrambi i giri.", "starName": "Presepe {id}: {name}, {address}", "tagStart": "Inizio", "pause": "Pausa", "play": "Avvia", "replay": "Rivedi", "prevStop": "Tappa precedente", "nextStop": "Tappa successiva", "progressLabel": "Il viaggio di Babbo Natale", "progressText": "Tappa {k} di {n}", "speedWord": "Velocità", "speedLabel": "Velocità", "follow": "Segui Babbo Natale", "playerLabel": "Controlli del viaggio di Babbo Natale", "captionBuildEmpty": "Clicca su un presepe per iniziare il tuo giro. Sarà il tuo punto di partenza e arrivo.", "captionBuild": "Tappa {k} di {n}: presepe {id}, {name}. {dist} finora. Clicca sul presepe successivo.", "captionBuildDone": "Di nuovo alla partenza: il tuo giro è di {dist}. Premi «Mostra il percorso migliore di Babbo Natale» per confrontare.", "captionStart": "Tappa 1 di {n}: Babbo Natale parte dal presepe {id}, {name} ({address}).", "captionStop": "Tappa {k} di {n}: presepe {id}, {name} ({address}).", "captionMoving": "In viaggio verso la tappa {k} di {n}: presepe {id}, {name}.", "captionHomeWay": "Sulla via del ritorno al presepe {id}, {name}.", "captionHome": "Babbo Natale è tornato a casa al presepe {id}, {name}. Il suo giro: {dist}.", "sofar": "{dist} finora", "verdictCaught": "Hai raggiunto Babbo Natale!", "verdictClose": "Ci sei quasi!", "verdictGood": "Buon tentativo!", "verdictFar": "Questa volta Babbo Natale è molto avanti", "verdictIncomplete": "Babbo Natale vince questo round", "cmpCaught": "Il tuo giro è breve esattamente quanto il suo: {dist}. I matematici direbbero che hai trovato un giro ottimale.", "cmpLonger": "Il giro migliore di Babbo Natale è di {santa}. Il tuo è di {you}, cioè il {pct}% più lungo.", "cmpIncomplete": "Hai visitato {k} presepi su {n}. Babbo Natale li visita tutti e {n} e torna a casa in {santa}.", "fact1": "Su {count} giri possibili, nessuno è più breve di quello di Babbo Natale. Il computer non li ha provati tutti: riutilizza risposte parziali (un metodo chiamato programmazione dinamica).", "fact2": "Un giro più breve resta il più breve da qualunque punto si parta e in qualunque verso lo si percorra. Il presepe di partenza decide solo dove inizia il giro, quindi la tua partenza era equa.", "fact4": "Quindici presepi sono alla portata di una persona paziente. Con 25 ci sarebbero più di 300.000 miliardi di miliardi di giri diversi: a un miliardo di giri al secondo, provarli uno per uno richiederebbe circa 10 milioni di anni.", "fact3": "Se Babbo Natale andasse sempre al presepe più vicino che non ha ancora visitato, il suo giro sarebbe lungo {dist}, cioè il {pct}% in più.", "fact3Same": "Se Babbo Natale andasse sempre al presepe più vicino che non ha ancora visitato, otterrebbe {dist}. Qui questa regola trova per caso anche il giro migliore, ma non sempre succede.", "legsTitle": "Il giro migliore di Babbo Natale, tappa per tappa", "yourTitle": "Il tuo giro, tappa per tappa", "yourNone": "Non hai visitato nessun presepe.", "legLine": "{a} {an} → {b} {bn}: {dist}", "legHome": "{a} {an} → {b} {bn} (ritorno a casa): {dist}", "matrixLabel": "Tabella delle distanze", "matrixCaption": "Distanza a piedi in metri tra i 15 presepi", "from": "Da", "unitM": "{n} m", "unitKm": "{n} km", "dlgKeep": "Continua il giro", "dlgReveal": "Mostra il percorso", "dlgRevealTitle": "Mostrare ora il percorso di Babbo Natale?", "dlgRevealText": "Il tuo giro non è finito ({k} presepi su {n}). Se guardi adesso, questo tentativo non conterà come giro completato.", "dlgRestartTitle": "Ricominciare?", "dlgKeepTrip": "Tieni il mio giro", "dlgDiscard": "Scarta il mio giro", "dlgRestartText": "Il tuo giro finora ({k} tappe, {dist}) verrà buttato via.", "tipShared": "Il tuo giro usa {k} dei {n} tratti del giro di Babbo Natale (segnati con ✓ nell’elenco qui sotto; il verso non conta). Riprova e guarda quali cambiamenti accorciano il tuo giro.", "caughtOther": "Il tuo giro non è lo stesso di quello di Babbo Natale, ma è breve altrettanto: può esserci più di un giro più breve.", "yourLegsNote": "✓ = anche il giro di Babbo Natale usa questo tratto, in uno dei due versi.", "hudYou": "Tu: {dist} · {k} su {n}", "hudSanta": "Babbo Natale: {dist} finora", "hudSantaDone": "Babbo Natale: {dist}", "hudBoth": "Babbo Natale {santa} · Tu {you}", "seeResult": "Guarda come è andata", "openCS": "Guarda i nodi, gli archi e i numeri dietro questa risposta", "playerHint": "Usa “Tappa successiva” per seguire Babbo Natale, o trascina il cursore fino alla fine per vedere come è andata.", "pickMenuLabel": "Quale presepe intendevi?", "wgAnnounce": "Distanze dal presepe {id}, {name}, verso il presepe {list}.", "wgHintNone": "{k} nodi e {e} archi, uno per ogni coppia. Clicca su un nodo per vedere le sue distanze da tutti gli altri.", "dataCredit": "Dati della mappa © contributori di OpenStreetMap (ODbL). Altezze: EU-DEM v1.1, programma Copernicus. L’elenco dei presepi, le descrizioni e le foto provengono dal libretto «I Presepi delle Contrade» (37ª edizione, dal 19 dicembre 2026 al 6 gennaio 2027, Pro Loco Talamona); questa pagina non è una pubblicazione ufficiale.", "annAdded": "Tappa {k}: presepe {id}, {name}. {dist} finora.", "annComplete": "Tutti i {n} presepi visitati. Il tuo giro è di {dist}.", "annUndo": "Ultima tappa tolta. {k} presepi su {n} visitati.", "annRestart": "Il tuo giro è stato cancellato. Clicca su un presepe per ricominciare.", "annReveal": "Babbo Natale è in viaggio.", "annDone": "Babbo Natale è tornato a casa. Il suo giro: {dist}. Il confronto è mostrato sotto la mappa.", "santaLabelSoFar": "Il giro di Babbo Natale finora", "santaLabelDone": "Il giro migliore di Babbo Natale", "deltaLonger": "Il tuo giro è più lungo di {diff} (il {pct}% in più).", "deltaSame": "Il tuo giro è breve esattamente quanto quello di Babbo Natale.", "dlgStartTitle": "Da dove parte Babbo Natale?", "dlgStartText": "Non hai costruito un giro. Scegli il presepe da cui parte Babbo Natale, poi guarda il suo percorso; questo tentativo non conterà come giro completato.", "dlgStartLabel": "Babbo Natale parte da", "dlgStartPlaceholder": "Scegli un presepe…", "credit": "Realizzato da <b>Dovid Fein<\/b> e <b>Manuela Barbieri<\/b>.", "gestureHint": "Usa due dita per spostare e ingrandire la mappa", "mapTouchHelp": "Pizzica con due dita per ingrandire e trascina con due dita per spostare la mappa. Con un dito scorri la pagina.", "wgTouchHelp": "Pizzica con due dita per ingrandire il grafo e trascina con due dita per spostarlo. Con un dito scorri la pagina.", "mapZoomLabel": "Zoom", "metaDesc": "Trova il giro più breve tra i 15 presepi di Talamona, poi scopri il giro migliore di Babbo Natale.", "storyCue": "Leggi la storia ↓", "undoShort": "Annulla", "fullEnter": "Schermo intero", "fullExit": "Esci da schermo intero"}};   // the English and Italian texts live in src/text/en.json and it.json; the build puts them here
+const I18N = {"en": {"eyebrow": "Graph theory · Traveling salesman problem", "title": "Can you catch Santa?", "lead": "Santa visits all 15 presepi (nativity scenes) of Talamona and comes home. Can you find a round trip as short as his?", "introTitle": "How to play", "intro1Title": "Your mission", "intro1": "Santa visits all 15 presepi (Christmas nativity scenes) of Talamona once each and ends up back where he began, traveling as little as possible. Click the presepi in the order you think is best. The first one you click is your start and finish. Mathematicians call this the traveling salesman problem.", "intro2Title": "Why it is hard", "intro2": "With {n} stops there are {count} different round trips. Add one more stop and that number grows {n} times larger. Checking the trips one by one soon becomes impossible. Can you find a round trip as short as Santa’s?", "intro3Title": "What to do next", "intro3": "When you have clicked all 15 presepi, press the red button “Show Santa’s best route” and watch Santa go. His sleigh drives the shortest round trip, and then you see how yours compares. If your trip is exactly as short as his, you caught Santa!", "mapTitle": "Map and journey", "mapViewLabel": "Map view", "mapBoxLabel": "Map of Talamona. Press plus or minus to zoom, the arrow keys to move.", "mapAlt": "Map of Talamona with the 15 presepi marked by numbered stars. Click a star to add it to your trip. The list of the 15 presepi does the same.", "zoomIn": "Zoom in", "zoomOut": "Zoom out", "viewAll": "Whole map", "viewCenter": "Town center", "mapCredit": "Map data © OpenStreetMap contributors. Shading and contour lines (every 25 m) show the height of the ground.", "panelTitle": "Your trip", "tripEmpty": "Click a presepe on the map, or press its name in the list, to start. The first one is your start and finish.", "tripStatus": "{k} of {n} presepi visited", "tripNext": "Click the next presepe.", "tripComplete": "All {n} presepi visited and you are back at the start. Press “Show Santa’s best route” to compare.", "tripDistLabel": "Your distance:", "tripDistSoFar": "Your distance so far", "tripDistDone": "Your round trip", "tripDistRevealed": "Your trip", "undo": "Undo last stop", "restart": "Start over", "reveal": "Show Santa's best route", "tryAgain": "Try again", "replaySanta": "Replay Santa's trip", "attemptsLine": "Round trips finished: {a}. Your best: {dist}.", "attemptsLineVs": "Round trips finished: {a}. Your best: {dist}, {pct}% longer than Santa’s.", "attemptsLineCaught": "Round trips finished: {a}. Your best: {dist}, as short as Santa’s.", "pickSummary": "The 15 presepi: click one to add it to your trip", "picksLabel": "The 15 presepi", "pickAria": "Add presepe {id}, {name}, to your trip", "pickDoneAria": "Presepe {id}, {name}, is stop {k} of your trip", "pickLockedAria": "Presepe {id}, {name}", "stopWord": "Stop {k}", "panelHelp": "Click “Read” to see the photo and read the story of a presepe.", "close": "Close", "read": "Read", "readAria": "Read about presepe {id}: {name}", "photoCredit": "Photo from the brochure “I Presepi delle Contrade” (Pro Loco Talamona)", "photoAlt": "Photograph of the presepe {name}", "infoAdd": "Add to my trip", "infoVisited": "This is stop {k} of your trip.", "infoInTrip": "This presepe is in your trip.", "statusOpen": "Always open to view", "statusStaffed": "Staffed: 10 am to 12 noon and 2 pm to 10 pm", "csTitle": "How the computer sees it: the weighted graph and the distance table", "csSub": "Open to see the nodes, the edges, the numbers, and how it gets solved", "csIntro": "The computer does not see a map. Each presepe becomes a node (also called a vertex). Every pair of nodes is joined by an edge that carries a number, its weight: the walking distance in meters. A round trip is a loop through all the nodes, and the best round trip is the loop whose weights add up to the least. The nodes sit in a circle only to keep the picture tidy: their positions mean nothing, only the numbers on the edges do. Add up the numbers on a loop and you get its length.", "solveTitle": "How it gets solved", "solveText": "Computers do not have to check every possible route. They can save the shortest ways to visit small groups of towns and use those results to build longer routes. They can also rule out whole groups of routes at once by showing that none can beat the best route found so far. In 2004, researchers found a tour through 24,978 locations in Sweden and proved that no shorter tour was possible. More at math.uwaterloo.ca/tsp (University of Waterloo).", "wgTitle": "The weighted graph", "wgLabel": "Weighted graph of the 15 presepi", "wgHint": "{k} nodes and {e} edges, one for every pair. The green edges and numbers show the distances from presepe {id}, {name}. Click another node to see its distances.", "wgHintYou": "Your trip is drawn dashed blue.", "wgHintTour": "Santa’s best round trip is drawn in red.", "wgHintBoth": "Red edges: only Santa’s trip uses them. Blue dashed edges: only your trip uses them. Purple edges: both trips use them. Use the buttons under the map to show one trip at a time.", "wgNodeLabel": "Presepe {id}, {name}. Show its distances.", "legFocus": "distances from the chosen node", "legTour": "Santa’s best round trip", "legYou": "your trip", "legOther": "other pairs", "legTourOnly": "only Santa’s trip", "legYouOnly": "only your trip", "legBoth": "both trips", "cmpShow": "On the map:", "cmpGroup": "Compare the two trips on the map", "cmpBoth": "Both trips", "cmpSanta": "Santa’s trip", "cmpYou": "Your trip", "cmpLegBoth": "In both trips: {what}", "cmpLegSanta": "Only Santa’s: {what}", "cmpLegYou": "Only yours: {what}", "cmpLegSantaAll": "Santa’s trip: {what}", "cmpLegYouAll": "Your trip: {what}", "cmpNone": "none", "legOne": "leg", "legMany": "legs", "tableTitle": "The same numbers as a table (meters)", "tableHelp": "Row and column numbers are the presepi. Red cells are the legs of Santa’s best trip once you have asked to see it; blue frames mark the legs of your trip; purple cells are legs that both trips use.", "starName": "Presepe {id}: {name}, {address}", "tagStart": "Start", "pause": "Pause", "play": "Play", "replay": "Replay", "prevStop": "Previous stop", "nextStop": "Next stop", "progressLabel": "Santa’s journey", "progressText": "Stop {k} of {n}", "speedWord": "Speed", "speedLabel": "Speed", "follow": "Follow Santa", "playerLabel": "Santa’s journey controls", "captionBuildEmpty": "Click a presepe to start your trip. It will be your start and finish.", "captionBuild": "Stop {k} of {n}: presepe {id}, {name}. {dist} so far. Click the next presepe.", "captionBuildDone": "Back at the start: your round trip is {dist}. Press “Show Santa’s best route” to compare.", "captionStart": "Stop 1 of {n}: Santa sets off from presepe {id}, {name} ({address}).", "captionStop": "Stop {k} of {n}: presepe {id}, {name} ({address}).", "captionMoving": "On the way to stop {k} of {n}: presepe {id}, {name}.", "captionHomeWay": "On the way home to presepe {id}, {name}.", "captionHome": "Santa is back home at presepe {id}, {name}. His round trip: {dist}.", "sofar": "{dist} so far", "verdictCaught": "You caught Santa!", "verdictClose": "So close!", "verdictGood": "Good try!", "verdictFar": "Santa is well ahead this time", "verdictIncomplete": "Santa wins this round", "cmpCaught": "Your round trip is exactly as short as his: {dist}. Mathematicians would say you found an optimal tour.", "cmpLonger": "Santa’s best trip is {santa}. Yours is {you}, which is {pct}% longer.", "cmpIncomplete": "You visited {k} of {n} presepi. Santa visits all {n} and comes home in {santa}.", "fact1": "Out of {count} possible round trips, none is shorter than Santa’s. The computer did not try them all: it reuses partial answers (a method called dynamic programming).", "fact2": "A shortest loop stays a shortest loop wherever you start and whichever way you go around it. The starting presepe only decides where the loop begins, so your start was fair.", "fact4": "Fifteen presepi are within reach of a patient person. With 25 there would be more than 300,000 billion billion different round trips: at a billion trips per second, checking them one by one would take about 10 million years.", "fact3": "If Santa always went to the nearest presepe he had not visited yet, his trip would be {dist} long, which is {pct}% longer.", "fact3Same": "If Santa always went to the nearest presepe he had not visited yet, he would get {dist}. Here that rule happens to find the best trip too, but it does not always.", "legsTitle": "Santa’s best trip, stop by stop", "yourTitle": "Your trip, stop by stop", "yourNone": "You did not visit any presepe.", "legLine": "{a} {an} → {b} {bn}: {dist}", "legHome": "{a} {an} → {b} {bn} (back home): {dist}", "matrixLabel": "Distance table", "matrixCaption": "Walking distance in meters between the 15 presepi", "from": "From", "unitM": "{n} m", "unitKm": "{n} km", "dlgKeep": "Keep building", "dlgReveal": "Show Santa’s route", "dlgRevealTitle": "Show Santa’s route now?", "dlgRevealText": "Your trip is not finished ({k} of {n} presepi). If you look now, this try will not count as a finished round trip.", "dlgRestartTitle": "Start over?", "dlgKeepTrip": "Keep my trip", "dlgDiscard": "Discard my trip", "dlgRestartText": "Your trip so far ({k} stops, {dist}) will be thrown away.", "tipShared": "Your trip uses {k} of the {n} legs of Santa’s trip (marked ✓ in the list below; direction does not matter). Try again and see which changes shorten your trip.", "caughtOther": "Your loop is not the same as Santa’s, but it is just as short: there can be more than one shortest loop.", "yourLegsNote": "✓ = Santa’s trip uses this leg too, in either direction.", "hudYou": "You: {dist} · {k} of {n}", "hudSanta": "Santa: {dist} so far", "hudSantaDone": "Santa: {dist}", "hudBoth": "Santa {santa} · You {you}", "seeResult": "See how you did", "openCS": "See the nodes, edges, and numbers behind this answer", "playerHint": "Use “Next stop” to follow Santa, or drag the slider to the end to see how you did.", "pickMenuLabel": "Which presepe did you mean?", "wgAnnounce": "Distances from presepe {id}, {name}, to presepe {list}.", "wgHintNone": "{k} nodes and {e} edges, one for every pair. Click a node to see its distances to all the others.", "dataCredit": "Map data © OpenStreetMap contributors (ODbL). Heights: EU-DEM v1.1, Copernicus programme. The list of presepi, the descriptions, and the photos come from the brochure “I Presepi delle Contrade” (37th edition, 19 December 2026 to 6 January 2027, Pro Loco Talamona); this page is not an official publication and the English text is a translation.", "annAdded": "Stop {k}: presepe {id}, {name}. {dist} so far.", "annComplete": "All {n} presepi visited. Your round trip is {dist}.", "annUndo": "Removed the last stop. {k} of {n} presepi visited.", "annRestart": "Your trip was cleared. Click a presepe to start again.", "annReveal": "Santa is on his way.", "annDone": "Santa is back home. His round trip: {dist}. The comparison is shown below the map.", "santaLabelSoFar": "Santa’s trip so far", "santaLabelDone": "Santa’s best trip", "deltaLonger": "Yours is {diff} longer ({pct}% more).", "deltaSame": "Yours is exactly as short as Santa’s.", "dlgStartTitle": "Where should Santa start?", "dlgStartText": "You have not built a trip. Choose the presepe where Santa starts, then watch his route; this try will not count as a finished round trip.", "dlgStartLabel": "Santa starts at", "dlgStartPlaceholder": "Choose a presepe…", "credit": "Made by <b>Dovid Fein<\/b> and <b>Manuela Barbieri<\/b>.", "gestureHint": "Use two fingers to move and zoom the map", "mapTouchHelp": "Pinch with two fingers to zoom, and drag with two fingers to move the map. One finger scrolls the page.", "wgTouchHelp": "Pinch with two fingers to zoom in on the graph, and drag with two fingers to move it. One finger scrolls the page.", "mapZoomLabel": "Zoom", "metaDesc": "Find the shortest round trip through the 15 nativity scenes of Talamona, then see Santa’s best route.", "storyCue": "Read the story ↓", "undoShort": "Undo", "fullEnter": "Full screen", "fullExit": "Exit full screen", "fsCompare": "Exit full screen and compare"}, "it": {"eyebrow": "Teoria dei grafi · Problema del commesso viaggiatore", "title": "Riesci a raggiungere Babbo Natale?", "lead": "Babbo Natale visita tutti i 15 presepi di Talamona e torna a casa. Sai trovare un giro breve come il suo?", "introTitle": "Come si gioca", "intro1Title": "La tua missione", "intro1": "Babbo Natale visita una volta sola tutti i 15 presepi di Talamona e torna al punto di partenza, facendo meno strada possibile. Clicca sui presepi nell’ordine che ti sembra migliore. Il primo che clicchi è il tuo punto di partenza e arrivo. I matematici chiamano questo \"il problema del commesso viaggiatore\".", "intro2Title": "Perché è difficile", "intro2": "Con {n} tappe ci sono {count} possibilità di giri diversi. Aggiungi una tappa e il numero diventa {n} volte più grande. Testare tutti i giri è impossibile! Sai trovare un giro breve come quello di Babbo Natale?", "intro3Title": "Cosa fare dopo", "intro3": "Quando hai cliccato su tutti i 15 presepi, premi il pulsante rosso “Mostra il percorso migliore di Babbo Natale” e segui Babbo Natale. La sua slitta percorre il giro più breve, confrontalo con il tuo. Se il tuo giro è breve esattamente quanto il suo, hai raggiunto Babbo Natale!", "mapTitle": "Mappa e viaggio", "mapViewLabel": "Vista della mappa", "mapBoxLabel": "Mappa di Talamona. Premi più o meno per ingrandire o ridurre, le frecce per spostarti.", "mapAlt": "Mappa di Talamona con i 15 presepi segnati da stelle numerate. Clicca sulla stella per aggiungerla al tuo giro. L’elenco dei 15 presepi fa lo stesso.", "zoomIn": "Ingrandisci", "zoomOut": "Riduci", "viewAll": "Tutta la mappa", "viewCenter": "Centro di Talamona", "mapCredit": "Dati della mappa © contributori di OpenStreetMap. Le sfumature e le curve di livello (ogni 25 m) mostrano l’altezza del terreno.", "panelTitle": "Il tuo giro", "tripEmpty": "Clicca su un presepe sulla mappa, o premi il suo nome nell’elenco, per iniziare. Il primo è il tuo punto di partenza e arrivo.", "tripStatus": "{k} presepi su {n} visitati", "tripNext": "Clicca sul presepe successivo.", "tripComplete": "Hai visitato tutti i {n} presepi e sei tornato alla partenza. Premi «Mostra il percorso migliore di Babbo Natale» per confrontare.", "tripDistLabel": "La tua distanza:", "tripDistSoFar": "La tua distanza finora", "tripDistDone": "Il tuo giro completo", "tripDistRevealed": "Il tuo giro", "undo": "Annulla l’ultima tappa", "restart": "Ricomincia", "reveal": "Mostra il percorso migliore di Babbo Natale", "tryAgain": "Riprova", "replaySanta": "Rivedi il giro di Babbo Natale", "attemptsLine": "Giri completati: {a}. Il tuo migliore: {dist}.", "attemptsLineVs": "Giri completati: {a}. Il tuo migliore: {dist}, il {pct}% più lungo di quello di Babbo Natale.", "attemptsLineCaught": "Giri completati: {a}. Il tuo migliore: {dist}, breve quanto quello di Babbo Natale.", "pickSummary": "I 15 presepi: clicca su uno per aggiungerlo al tuo giro", "picksLabel": "I 15 presepi", "pickAria": "Aggiungi il presepe {id}, {name}, al tuo giro", "pickDoneAria": "Il presepe {id}, {name}, è la tappa {k} del tuo giro", "pickLockedAria": "Presepe {id}, {name}", "stopWord": "Tappa {k}", "panelHelp": "Clicca “Leggi” per vedere la foto e leggere la storia del presepe.", "close": "Chiudi", "read": "Leggi", "readAria": "Leggi del presepe {id}: {name}", "photoCredit": "Foto dal libretto «I Presepi delle Contrade» (Pro Loco Talamona)", "photoAlt": "Fotografia del presepe {name}", "infoAdd": "Aggiungi al mio giro", "infoVisited": "Questa è la tappa {k} del tuo giro.", "infoInTrip": "Questo presepe è nel tuo giro.", "statusOpen": "Sempre visitabile", "statusStaffed": "Presidiato: 10.00–12.00 e 14.00–22.00", "csTitle": "Come lo vede il computer: il grafo pesato e la tabella delle distanze", "csSub": "Apri per vedere i nodi, gli archi, i numeri e come si risolve", "csIntro": "Il computer non vede una mappa. Ogni presepe diventa un nodo (detto anche vertice). Ogni coppia di nodi è unita da un arco che porta un numero, il suo peso: la distanza a piedi in metri. Un giro è un percorso chiuso che passa per tutti i nodi, e il giro migliore è quello i cui pesi sommati danno il totale più piccolo. I nodi sono disposti in cerchio solo per tenere in ordine il disegno: le loro posizioni non significano nulla, contano solo i numeri sugli archi. Somma i numeri di un giro e ottieni la sua lunghezza.", "solveTitle": "Come si risolve", "solveText": "I computer non devono esaminare tutti i percorsi possibili. Possono memorizzare i percorsi più brevi per visitare piccoli gruppi di località e usare quei risultati per costruire percorsi più lunghi. Possono anche scartare interi gruppi di percorsi in una volta sola, dimostrando che nessuno di essi può essere più breve del migliore trovato fino a quel momento. Nel 2004, alcuni ricercatori hanno trovato un itinerario che toccava 24.978 località in Svezia e tornava al punto di partenza. Hanno poi dimostrato che nessun itinerario più breve era possibile. Per saperne di più: math.uwaterloo.ca/tsp (University of Waterloo).", "wgTitle": "Il grafo pesato", "wgLabel": "Grafo pesato dei 15 presepi", "wgHint": "{k} nodi e {e} archi, uno per ogni coppia. Gli archi e i numeri verdi mostrano le distanze dal presepe {id}, {name}. Clicca su un altro nodo per vederne le distanze.", "wgHintYou": "Il tuo giro è disegnato in blu tratteggiato.", "wgHintTour": "Il giro migliore di Babbo Natale è disegnato in rosso.", "wgHintBoth": "Archi rossi: li usa solo il giro di Babbo Natale. Archi blu tratteggiati: li usa solo il tuo giro. Archi viola: li usano entrambi i giri. Con i pulsanti sotto la mappa puoi mostrare un giro alla volta.", "wgNodeLabel": "Presepe {id}, {name}. Mostra le sue distanze.", "legFocus": "distanze dal nodo scelto", "legTour": "il giro migliore di Babbo Natale", "legYou": "il tuo giro", "legOther": "altre coppie", "legTourOnly": "solo il giro di Babbo Natale", "legYouOnly": "solo il tuo giro", "legBoth": "entrambi i giri", "cmpShow": "Sulla mappa:", "cmpGroup": "Confronta i due giri sulla mappa", "cmpBoth": "Entrambi i giri", "cmpSanta": "Giro di Babbo Natale", "cmpYou": "Il tuo giro", "cmpLegBoth": "In entrambi i giri: {what}", "cmpLegSanta": "Solo Babbo Natale: {what}", "cmpLegYou": "Solo il tuo: {what}", "cmpLegSantaAll": "Giro di Babbo Natale: {what}", "cmpLegYouAll": "Il tuo giro: {what}", "cmpNone": "nessuno", "legOne": "tratto", "legMany": "tratti", "tableTitle": "Gli stessi numeri in una tabella (metri)", "tableHelp": "I numeri di righe e colonne sono i presepi. Le celle rosse sono i tratti del giro migliore di Babbo Natale, una volta che hai chiesto di vederlo; i riquadri blu segnano i tratti del tuo giro; le celle viola sono i tratti che usano entrambi i giri.", "starName": "Presepe {id}: {name}, {address}", "tagStart": "Inizio", "pause": "Pausa", "play": "Avvia", "replay": "Rivedi", "prevStop": "Tappa precedente", "nextStop": "Tappa successiva", "progressLabel": "Il viaggio di Babbo Natale", "progressText": "Tappa {k} di {n}", "speedWord": "Velocità", "speedLabel": "Velocità", "follow": "Segui Babbo Natale", "playerLabel": "Controlli del viaggio di Babbo Natale", "captionBuildEmpty": "Clicca su un presepe per iniziare il tuo giro. Sarà il tuo punto di partenza e arrivo.", "captionBuild": "Tappa {k} di {n}: presepe {id}, {name}. {dist} finora. Clicca sul presepe successivo.", "captionBuildDone": "Di nuovo alla partenza: il tuo giro è di {dist}. Premi «Mostra il percorso migliore di Babbo Natale» per confrontare.", "captionStart": "Tappa 1 di {n}: Babbo Natale parte dal presepe {id}, {name} ({address}).", "captionStop": "Tappa {k} di {n}: presepe {id}, {name} ({address}).", "captionMoving": "In viaggio verso la tappa {k} di {n}: presepe {id}, {name}.", "captionHomeWay": "Sulla via del ritorno al presepe {id}, {name}.", "captionHome": "Babbo Natale è tornato a casa al presepe {id}, {name}. Il suo giro: {dist}.", "sofar": "{dist} finora", "verdictCaught": "Hai raggiunto Babbo Natale!", "verdictClose": "Ci sei quasi!", "verdictGood": "Buon tentativo!", "verdictFar": "Questa volta Babbo Natale è molto avanti", "verdictIncomplete": "Babbo Natale vince questo round", "cmpCaught": "Il tuo giro è breve esattamente quanto il suo: {dist}. I matematici direbbero che hai trovato un giro ottimale.", "cmpLonger": "Il giro migliore di Babbo Natale è di {santa}. Il tuo è di {you}, cioè il {pct}% più lungo.", "cmpIncomplete": "Hai visitato {k} presepi su {n}. Babbo Natale li visita tutti e {n} e torna a casa in {santa}.", "fact1": "Su {count} giri possibili, nessuno è più breve di quello di Babbo Natale. Il computer non li ha provati tutti: riutilizza risposte parziali (un metodo chiamato programmazione dinamica).", "fact2": "Un giro più breve resta il più breve da qualunque punto si parta e in qualunque verso lo si percorra. Il presepe di partenza decide solo dove inizia il giro, quindi la tua partenza era equa.", "fact4": "Quindici presepi sono alla portata di una persona paziente. Con 25 ci sarebbero più di 300.000 miliardi di miliardi di giri diversi: a un miliardo di giri al secondo, provarli uno per uno richiederebbe circa 10 milioni di anni.", "fact3": "Se Babbo Natale andasse sempre al presepe più vicino che non ha ancora visitato, il suo giro sarebbe lungo {dist}, cioè il {pct}% in più.", "fact3Same": "Se Babbo Natale andasse sempre al presepe più vicino che non ha ancora visitato, otterrebbe {dist}. Qui questa regola trova per caso anche il giro migliore, ma non sempre succede.", "legsTitle": "Il giro migliore di Babbo Natale, tappa per tappa", "yourTitle": "Il tuo giro, tappa per tappa", "yourNone": "Non hai visitato nessun presepe.", "legLine": "{a} {an} → {b} {bn}: {dist}", "legHome": "{a} {an} → {b} {bn} (ritorno a casa): {dist}", "matrixLabel": "Tabella delle distanze", "matrixCaption": "Distanza a piedi in metri tra i 15 presepi", "from": "Da", "unitM": "{n} m", "unitKm": "{n} km", "dlgKeep": "Continua il giro", "dlgReveal": "Mostra il percorso", "dlgRevealTitle": "Mostrare ora il percorso di Babbo Natale?", "dlgRevealText": "Il tuo giro non è finito ({k} presepi su {n}). Se guardi adesso, questo tentativo non conterà come giro completato.", "dlgRestartTitle": "Ricominciare?", "dlgKeepTrip": "Tieni il mio giro", "dlgDiscard": "Scarta il mio giro", "dlgRestartText": "Il tuo giro finora ({k} tappe, {dist}) verrà buttato via.", "tipShared": "Il tuo giro usa {k} dei {n} tratti del giro di Babbo Natale (segnati con ✓ nell’elenco qui sotto; il verso non conta). Riprova e guarda quali cambiamenti accorciano il tuo giro.", "caughtOther": "Il tuo giro non è lo stesso di quello di Babbo Natale, ma è breve altrettanto: può esserci più di un giro più breve.", "yourLegsNote": "✓ = anche il giro di Babbo Natale usa questo tratto, in uno dei due versi.", "hudYou": "Tu: {dist} · {k} su {n}", "hudSanta": "Babbo Natale: {dist} finora", "hudSantaDone": "Babbo Natale: {dist}", "hudBoth": "Babbo Natale {santa} · Tu {you}", "seeResult": "Guarda come è andata", "openCS": "Guarda i nodi, gli archi e i numeri dietro questa risposta", "playerHint": "Usa “Tappa successiva” per seguire Babbo Natale, o trascina il cursore fino alla fine per vedere come è andata.", "pickMenuLabel": "Quale presepe intendevi?", "wgAnnounce": "Distanze dal presepe {id}, {name}, verso il presepe {list}.", "wgHintNone": "{k} nodi e {e} archi, uno per ogni coppia. Clicca su un nodo per vedere le sue distanze da tutti gli altri.", "dataCredit": "Dati della mappa © contributori di OpenStreetMap (ODbL). Altezze: EU-DEM v1.1, programma Copernicus. L’elenco dei presepi, le descrizioni e le foto provengono dal libretto «I Presepi delle Contrade» (37ª edizione, dal 19 dicembre 2026 al 6 gennaio 2027, Pro Loco Talamona); questa pagina non è una pubblicazione ufficiale.", "annAdded": "Tappa {k}: presepe {id}, {name}. {dist} finora.", "annComplete": "Tutti i {n} presepi visitati. Il tuo giro è di {dist}.", "annUndo": "Ultima tappa tolta. {k} presepi su {n} visitati.", "annRestart": "Il tuo giro è stato cancellato. Clicca su un presepe per ricominciare.", "annReveal": "Babbo Natale è in viaggio.", "annDone": "Babbo Natale è tornato a casa. Il suo giro: {dist}. Il confronto è mostrato sotto la mappa.", "santaLabelSoFar": "Il giro di Babbo Natale finora", "santaLabelDone": "Il giro migliore di Babbo Natale", "deltaLonger": "Il tuo giro è più lungo di {diff} (il {pct}% in più).", "deltaSame": "Il tuo giro è breve esattamente quanto quello di Babbo Natale.", "dlgStartTitle": "Da dove parte Babbo Natale?", "dlgStartText": "Non hai costruito un giro. Scegli il presepe da cui parte Babbo Natale, poi guarda il suo percorso; questo tentativo non conterà come giro completato.", "dlgStartLabel": "Babbo Natale parte da", "dlgStartPlaceholder": "Scegli un presepe…", "credit": "Realizzato da <b>Dovid Fein<\/b> e <b>Manuela Barbieri<\/b>.", "gestureHint": "Usa due dita per spostare e ingrandire la mappa", "mapTouchHelp": "Pizzica con due dita per ingrandire e trascina con due dita per spostare la mappa. Con un dito scorri la pagina.", "wgTouchHelp": "Pizzica con due dita per ingrandire il grafo e trascina con due dita per spostarlo. Con un dito scorri la pagina.", "mapZoomLabel": "Zoom", "metaDesc": "Trova il giro più breve tra i 15 presepi di Talamona, poi scopri il giro migliore di Babbo Natale.", "storyCue": "Leggi la storia ↓", "undoShort": "Annulla", "fullEnter": "Schermo intero", "fullExit": "Esci da schermo intero", "fsCompare": "Esci da schermo intero e confronta"}};   // the English and Italian texts live in src/text/en.json and it.json; the build puts them here
 function pickLang() {                    // the page opens in Italian (Dovid, 2026-12-22); ?lang=en opens it in English; nothing is stored
   try { if (new URLSearchParams(window.location.search).get('lang') === 'en') return 'en'; } catch (e) { /* no address bar */ }
   return 'it';
@@ -831,19 +845,60 @@ function styleBackdrop() {
   strokeEls.forEach(([el, w, dash]) => { el.setAttribute('stroke-width', (w * k).toFixed(3)); if (dash) el.setAttribute('stroke-dasharray', dash.map(v => (v * k).toFixed(2)).join(' ')); });
 }
 DATA_.bands.forEach(b => { const c = tint(b.lo); sk(svgEl('path', { d: b.d, fill: c, stroke: c, 'fill-rule': 'evenodd' }, $('bands')), 1); });
-sk(svgEl('path', { d: DATA_.contours.minor, stroke: '#d3c59f' }, $('contours')), 0.6);
-sk(svgEl('path', { d: DATA_.contours.major, stroke: '#b09a64' }, $('contours')), 1);
+/* Lines are cut into pieces (2026-12-22). The camera now follows Santa, so the browser repaints the picture on every frame, and a line drawn as one
+   huge path is worked through in full each time. The same lines cut into pieces of about 500 m and grouped by 700 m squares are skipped by the
+   browser when they are off the screen, which is nearly all of them when the map is zoomed in: on a 4 times slower processor the drive in full
+   screen went from 10 to about 45 frames a second. (The hillshading and the water areas stay whole: they are filled shapes with holes.) */
+const NUM = /-?\d+(?:\.\d+)?/g, TILE = 700, PIECE = 500;
+function relLines(str) {                                         // "M10 20l3 -4 5 6Z" (the first point, then steps) to flat arrays of absolute points
+  const out = [];
+  str.split('M').forEach(sub => {
+    if (!sub) return;
+    const li = sub.indexOf('l'), head = (li < 0 ? sub : sub.slice(0, li)).match(NUM);
+    if (!head) return;
+    let x = +head[0], y = +head[1]; const f = [x, y];
+    if (li >= 0) { const n = sub.slice(li + 1).match(NUM) || []; for (let i = 0; i + 1 < n.length; i += 2) { x += +n[i]; y += +n[i + 1]; f.push(x, y); } }
+    if (/Z\s*$/i.test(sub)) f.push(f[0], f[1]);
+    out.push(f);
+  });
+  return out;
+}
+const absLines = str => str.split('M').filter(Boolean).map(sub => sub.match(NUM).map(Number));
+function tileLines(parent, attrs, lines, w, dash) {              // one group (its stroke width follows the zoom) of small paths, one per piece and square
+  const cells = new Map();
+  const put = (f, a, b) => {
+    let d = 'M' + f[2 * a] + ' ' + f[2 * a + 1];
+    for (let i = a + 1; i <= b; i++) d += 'L' + f[2 * i] + ' ' + f[2 * i + 1];
+    const m = (a + b) >> 1, key = Math.floor((f[2 * m] - EXT0.x0) / TILE) * 100 + Math.floor((f[2 * m + 1] - EXT0.y0) / TILE);
+    if (!cells.has(key)) cells.set(key, []);
+    cells.get(key).push(d);
+  };
+  lines.forEach(f => {
+    const n = f.length / 2; let a = 0, len = 0;
+    for (let i = 1; i < n; i++) {
+      len += Math.hypot(f[2 * i] - f[2 * i - 2], f[2 * i + 1] - f[2 * i - 1]);
+      if (len >= PIECE) { put(f, a, i); a = i; len = 0; }
+    }
+    if (a < n - 1) put(f, a, n - 1);
+  });
+  const g = svgEl('g', Object.assign({ fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, attrs), parent);
+  cells.forEach(arr => svgEl('path', { d: arr.join('') }, g));
+  return sk(g, w, dash);
+}
+const EXT0 = DATA_.extent;
+tileLines($('contours'), { stroke: '#d3c59f' }, relLines(DATA_.contours.minor), 0.6);
+tileLines($('contours'), { stroke: '#b09a64' }, relLines(DATA_.contours.major), 1);
 if (DATA_.water.areas.length) sk(svgEl('path', { d: DATA_.water.areas.join(''), fill: '#bcd9ee', stroke: '#8bbbe0', 'fill-rule': 'nonzero' }, $('water')), 1);
 [['river', '#8bbbe0', 4, null], ['stream', '#9cc4e4', 1.3, null], ['canal', '#9cc4e4', 1.3, [5, 3]]].forEach(([kind, col, w, dash]) => {
-  const d = DATA_.water.lines.filter(l => l.k === kind).map(l => l.d).join('');
-  if (d) sk(svgEl('path', { d, fill: 'none', stroke: col }, $('water')), w, dash);
+  const lines = DATA_.water.lines.filter(l => l.k === kind).map(l => absLines(l.d)).reduce((a, b) => a.concat(b), []);
+  if (lines.length) tileLines($('water'), { stroke: col }, lines, w, dash);
 });
 (function drawStreets() {
   const byClass = [[], [], [], [], [], []];
-  (DATA_.outer || []).forEach(o => { byClass[o[0]].push(o[1]); });          // the bigger backdrop: streets beyond the routing graph (picture only)
-  DATA_.edges.forEach(e => { const f = e[6]; byClass[e[5]].push('M' + f.map((v, i) => (i % 2 ? ' ' : (i ? 'L' : '')) + v).join('')); });
+  (DATA_.outer || []).forEach(o => { relLines(o[1]).forEach(f => byClass[o[0]].push(f)); });          // the bigger backdrop: streets beyond the routing graph (picture only)
+  DATA_.edges.forEach(e => { byClass[e[5]].push(e[6]); });
   const style = [['#b4ad9a', 1.1, '3 3'], ['#a9a28e', 1.3, '6 3'], ['#8d939c', 1.8, ''], ['#7b828c', 2.4, ''], ['#5f6671', 3.2, ''], ['#4b525c', 3.6, '']];
-  byClass.forEach((arr, i) => { if (arr.length) sk(svgEl('path', { d: arr.join(''), stroke: style[i][0] }, $('streets')), style[i][1], style[i][2] ? style[i][2].split(' ').map(Number) : null); });
+  byClass.forEach((arr, i) => { if (arr.length) tileLines($('streets'), { stroke: style[i][0] }, arr, style[i][1], style[i][2] ? style[i][2].split(' ').map(Number) : null); });
 })();
 
 /* The drawn map ends at the edge of the data. Past a phone's tall screen it can still be reached by zooming out, so the last
@@ -894,7 +949,7 @@ let yours = null;                      // the visitor's trip at the moment Santa
 let fullOn = false;                    // the map fills the screen
 let cmpView = 'both', cmpKey = '', cmpData = null, badgesAreYours = false, chevHide = false;   // the comparison of the two trips on the map
 const BASE_MPS = 260, DWELL = 1.0, LEAD = 0.6, TAIL = 1.0;
-const anim = { route: null, order: null, nn: null, cost: 0, t: 0, T: 0, playing: false, speed: 1, arrive: [], depart: [], dur: [], ended: false, last: 0, raf: 0, key: '', reached: 0, angle: 0, flip: false, follow: false };
+const anim = { route: null, order: null, nn: null, cost: 0, t: 0, T: 0, playing: false, speed: 1, arrive: [], depart: [], dur: [], ended: false, last: 0, raf: 0, key: '', reached: 0, angle: 0, flip: false, follow: false, finShown: false };
 
 /* ------------------------------------------------------------------ camera */
 let W = 800, H = 600;
@@ -911,15 +966,18 @@ const safe = { t: 0, r: 0, b: 0, l: 0 }, NO_INSET = { t: 0, r: 0, b: 0, l: 0 }; 
 const inset = () => fullOn ? safe : NO_INSET;
 function readSafe() { const cs = getComputedStyle($('safeProbe')); safe.t = parseFloat(cs.paddingTop) || 0; safe.r = parseFloat(cs.paddingRight) || 0; safe.b = parseFloat(cs.paddingBottom) || 0; safe.l = parseFloat(cs.paddingLeft) || 0; }
 function fitTarget(bb, pad, extraR) {                       // extraR: room kept free at the right for the + and - buttons (in full screen also at the top, for the exit button)
-  const I = inset(), bw = Math.max(bb.x1 - bb.x0, 60), bh = Math.max(bb.y1 - bb.y0, 60), er = extraR || 0, et = fullOn ? 34 : 0;
+  const I = inset(), bw = Math.max(bb.x1 - bb.x0, 60), bh = Math.max(bb.y1 - bb.y0, 60), er = extraR || 0, et = fullOn ? (W < 480 ? 68 : 34) : 0;
   const sc = Math.min((W - I.l - I.r - 2 * pad - er) / bw, (H - I.t - I.b - 2 * pad - et) / bh);
   return { s: sc, cx: (bb.x0 + bb.x1) / 2 + ((I.r - I.l) / 2 + er / 2) / sc, cy: (bb.y0 + bb.y1) / 2 - ((I.t - I.b) / 2 + et / 2) / sc };
 }
 function clearOfButtons(t, idx) {                              // no star may end up under a button: slide the view up or sideways (only if that covers fewer stars), or zoom out a little
-  const I = inset(), top = fullOn ? 70 + I.t : 24;               // the fitted stars must stay on the screen, below the exit button in full screen
+  const I = inset(), top = fullOn ? (W < 480 ? 104 : 70) + I.t : 24;               // the fitted stars must stay on the screen, below the exit button in full screen (and below the distance counter, which sits under it on a narrow screen)
   const rX = W - 72 - I.r, rY = H - 114 - I.b, lX = 186 + I.l, lY = H - 64 - I.b, tX = 192 + I.l, tY = 62 + I.t;      // the three button zones: + and -, Undo and Full screen, Exit full screen
   const pos = (cx, cy, sc) => S.map(st => [(st.X - cx) * sc + W / 2, (st.Y - cy) * sc + H / 2]);
-  const bad = ([sx, sy]) => sx >= 0 && sx <= W && sy >= 0 && sy <= H && ((sx > rX && sy > rY) || (sx < lX && sy > lY) || (fullOn && sx < tX && sy < tY));
+  const rowBtn = fullOn && (W >= 640 || (W > H && W >= 480));                                       // a wide or a sideways screen: the big button sits in the bottom row, between the corner buttons
+  const midBtn = rowBtn, mX0 = 124 + I.l, mX1 = W - 68 - I.r, mY = H - 64 - I.b;
+  const stackBtn = fullOn && !rowBtn, gY0 = H - 172 - I.b, gY1 = H - 106 - I.b;                    // a narrow upright screen: it sits in a band above the + and - buttons
+  const bad = ([sx, sy]) => sx >= 0 && sx <= W && sy >= 0 && sy <= H && ((sx > rX && sy > rY) || (sx < lX && sy > lY) || (fullOn && sx < tX && sy < tY) || (midBtn && sx > mX0 && sx < mX1 && sy > mY) || (stackBtn && sy > gY0 && sy < gY1));
   for (let k = 0; k < 40; k++) {
     const P = pos(t.cx, t.cy, t.s), n = P.filter(bad).length;
     if (!n) break;
@@ -927,6 +985,8 @@ function clearOfButtons(t, idx) {                              // no star may en
     let cands;
     if (sx > rX && sy > rY) cands = [[-(sx - (rX - 6)), 0], [0, -(sy - (rY - 6))]];
     else if (sx < lX && sy > lY) cands = [[0, -(sy - (lY - 8))], [lX + 6 - sx, 0]];
+    else if (midBtn && sx > mX0 && sx < mX1 && sy > mY) cands = [[0, -(sy - (mY - 8))]];
+    else if (stackBtn && sy > gY0 && sy < gY1) cands = [[0, -(sy - (gY0 - 8))], [0, gY1 + 8 - sy]];
     else cands = [[0, tY + 6 - sy], [tX + 6 - sx, 0]];
     const pts = idx.map(i => P[i]);
     const fits = ([dx, dy]) => pts.every(([x, y]) => x + dx >= 24 + I.l && x + dx <= W - 24 - I.r && y + dy >= top && y + dy <= H - 24 - I.b);
@@ -938,20 +998,21 @@ function clearOfButtons(t, idx) {                              // no star may en
 }
 const allTarget = () => clearOfButtons(fitTarget(bboxOf(S.map((_, i) => i)), 46, 56), S.map((_, i) => i));
 const centerTarget = () => clearOfButtons(fitTarget(bboxOf([6, 7, 8, 9, 10, 11, 12]), 54, 56), [6, 7, 8, 9, 10, 11, 12]);
-let camAnim = 0;
-function setCamera(target, instant) {
-  cancelAnimationFrame(camAnim);
+let camAnim = 0, camBusy = false;                            // camBusy: a camera move is under way (the follow camera waits for it)
+function setCamera(target, instant, ms) {
+  cancelAnimationFrame(camAnim); camBusy = false;
   const from = { s: cam.s, cx: cam.cx, cy: cam.cy };
   const to = { s: clamp(target.s, minScale(), 3.2), cx: target.cx, cy: target.cy };
   if (instant || reduced()) { Object.assign(cam, to); applyCamera(); return; }
-  const t0 = performance.now(), dur = 450;
+  const t0 = performance.now(), dur = ms || 450;
+  camBusy = true;
   const step = now => {
     const f = clamp((now - t0) / dur, 0, 1), e = f * f * (3 - 2 * f);
     // zoom in log space so that it feels even
     cam.s = Math.exp(Math.log(from.s) + e * (Math.log(to.s) - Math.log(from.s)));
     cam.cx = from.cx + e * (to.cx - from.cx); cam.cy = from.cy + e * (to.cy - from.cy);
     applyCamera();
-    if (f < 1) camAnim = requestAnimationFrame(step);
+    if (f < 1) camAnim = requestAnimationFrame(step); else camBusy = false;
   };
   camAnim = requestAnimationFrame(step);
 }
@@ -969,29 +1030,34 @@ function applyCamera() {
   styleRoutes();
   updateOverlay();
 }
+function setIf(el, name, v) { if (el._v === undefined) el._v = {}; if (el._v[name] !== v) { el._v[name] = v; el.setAttribute(name, v); } }   // writes only a changed value (the camera moves on every frame while Santa drives)
 function updateOverlay() {
-  S.forEach((s, i) => { const [x, y] = w2s(s.X, s.Y); pins[i].g.setAttribute('transform', 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ')'); });
+  S.forEach((s, i) => { const [x, y] = w2s(s.X, s.Y); setIf(pins[i].g, 'transform', 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ')'); });
   labelEls.forEach(l => {
     const [x, y] = w2s(l.X, l.Y);
-    const hide = l.h && cam.s < 0.14;
-    l.e.setAttribute('transform', 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ')' + (l.a ? ' rotate(' + l.a + ')' : ''));
-    l.e.style.display = hide || x < -50 || y < -20 || x > W + 50 || y > H + 20 ? 'none' : '';
+    const hide = (l.h && cam.s < 0.14) || x < -50 || y < -20 || x > W + 50 || y > H + 20;
+    if (hide) { if (!l.off) { l.e.style.display = 'none'; l.off = true; } return; }      // off the screen: nothing to move
+    setIf(l.e, 'transform', 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ')' + (l.a ? ' rotate(' + l.a + ')' : ''));
+    if (l.off) { l.e.style.display = ''; l.off = false; }
   });
   chevrons.forEach(c => {
     const [x, y] = w2s(c.X, c.Y);
-    c.e.setAttribute('transform', 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') rotate(' + c.a.toFixed(0) + ')');
+    if (x < -30 || y < -30 || x > W + 30 || y > H + 30) { c.off = true; return; }
+    c.off = false;
+    setIf(c.e, 'transform', 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') rotate(' + c.a.toFixed(0) + ')');
   });
   placeSleigh();
   const I = inset();
-  $('north').setAttribute('transform', 'translate(' + (30 + I.l) + ' ' + (fullOn ? 96 + I.t : 30) + ')');
+  setIf($('north'), 'transform', 'translate(' + (30 + I.l) + ' ' + (fullOn ? 96 + I.t : 30) + ')');
   // scale bar
   const nice = [20, 50, 100, 200, 500, 1000, 2000];
   let L = nice[0];
   for (const v of nice) if (v * cam.s <= 130) L = v;
   const px = L * cam.s, x0 = 18 + I.l, y0 = H - 66 - I.b;
-  $('sbLine').setAttribute('d', 'M' + x0 + ' ' + (y0 - 5) + 'V' + y0 + 'H' + (x0 + px) + 'V' + (y0 - 5));
-  $('sbText').setAttribute('x', x0 + px / 2); $('sbText').setAttribute('y', y0 - 9);
-  $('sbText').textContent = L >= 1000 ? t('unitKm', { n: nf(L / 1000) }) : t('unitM', { n: nf(L) });
+  setIf($('sbLine'), 'd', 'M' + x0 + ' ' + (y0 - 5) + 'V' + y0 + 'H' + (x0 + px).toFixed(1) + 'V' + (y0 - 5));
+  setIf($('sbText'), 'x', (x0 + px / 2).toFixed(1)); setIf($('sbText'), 'y', y0 - 9);
+  const lab = L >= 1000 ? t('unitKm', { n: nf(L / 1000) }) : t('unitM', { n: nf(L) });
+  if ($('sbText').textContent !== lab) $('sbText').textContent = lab;
 }
 function resize() {
   const r = mapbox.getBoundingClientRect();
@@ -1006,12 +1072,12 @@ function zoomAt(f, sx, sy) {
   const [wx, wy] = [(sx - W / 2) / cam.s + cam.cx, (sy - H / 2) / cam.s + cam.cy];
   const ns = clamp(cam.s * f, minScale(), 3.2);
   cam.cx = wx - (sx - W / 2) / ns; cam.cy = wy - (sy - H / 2) / ns; cam.s = ns;
-  viewMode = 'free'; applyCamera();
+  viewMode = 'free'; endFollow(); applyCamera();
 }
 $('zin').onclick = () => zoomAt(1.5, W / 2, H / 2);
 $('zout').onclick = () => zoomAt(1 / 1.5, W / 2, H / 2);
-$('vAll').onclick = () => { viewMode = 'all'; $('follow').checked = false; setCamera(allTarget()); };
-$('vCenter').onclick = () => { viewMode = 'center'; $('follow').checked = false; setCamera(centerTarget()); };
+$('vAll').onclick = () => { viewMode = 'all'; endFollow(); setCamera(allTarget()); };
+$('vCenter').onclick = () => { viewMode = 'center'; endFollow(); setCamera(centerTarget()); };
 // the mouse drags the map and Ctrl+wheel zooms it; on a touch screen two fingers do both (below)
 let drag = null;
 svg.addEventListener('pointerdown', ev => {
@@ -1022,7 +1088,7 @@ svg.addEventListener('pointerdown', ev => {
 svg.addEventListener('pointermove', ev => {
   if (!drag) return;
   cam.cx = drag.cx - (ev.clientX - drag.x) / cam.s; cam.cy = drag.cy - (ev.clientY - drag.y) / cam.s;
-  viewMode = 'free'; $('follow').checked = false; applyCamera();
+  viewMode = 'free'; endFollow(); applyCamera();
 });
 const endDrag = () => { drag = null; svg.classList.remove('grabbing'); };
 svg.addEventListener('pointerup', endDrag); svg.addEventListener('pointercancel', endDrag);
@@ -1061,7 +1127,8 @@ let hintTimer = 0;
 function showGestureHint() {                                      // a swipe with one finger scrolled the page: say how to move the map
   const el = $('gestureHint'); el.hidden = false; clearTimeout(hintTimer); hintTimer = setTimeout(() => { el.hidden = true; }, 1700);
 }
-function stopFollow() { document.body.classList.add('gestured'); $('follow').checked = false; anim.follow = false; $('gestureHint').hidden = true; }
+function endFollow() { anim.follow = false; $('follow').checked = false; }          // the visitor takes the map into their own hands: the camera stops following Santa
+function stopFollow() { document.body.classList.add('gestured'); endFollow(); $('gestureHint').hidden = true; }
 function mapGesture(f, cx, cy, dx, dy) {
   const px = cx - dx, py = cy - dy;                                // where the centre of the two fingers was; the map point under it follows the fingers
   const wx = (px - W / 2) / cam.s + cam.cx, wy = (py - H / 2) / cam.s + cam.cy;
@@ -1095,11 +1162,11 @@ mapbox.addEventListener('keydown', ev => {
   let used = true;
   if (ev.key === '+' || ev.key === '=') zoomAt(1.3, W / 2, H / 2);
   else if (ev.key === '-' || ev.key === '_') zoomAt(1 / 1.3, W / 2, H / 2);
-  else if (ev.key === 'ArrowLeft') { cam.cx -= step; viewMode = 'free'; applyCamera(); }
-  else if (ev.key === 'ArrowRight') { cam.cx += step; viewMode = 'free'; applyCamera(); }
-  else if (ev.key === 'ArrowUp') { cam.cy -= step; viewMode = 'free'; applyCamera(); }
-  else if (ev.key === 'ArrowDown') { cam.cy += step; viewMode = 'free'; applyCamera(); }
-  else if (ev.key === '0') { viewMode = 'all'; setCamera(allTarget()); }
+  else if (ev.key === 'ArrowLeft') { cam.cx -= step; viewMode = 'free'; endFollow(); applyCamera(); }
+  else if (ev.key === 'ArrowRight') { cam.cx += step; viewMode = 'free'; endFollow(); applyCamera(); }
+  else if (ev.key === 'ArrowUp') { cam.cy -= step; viewMode = 'free'; endFollow(); applyCamera(); }
+  else if (ev.key === 'ArrowDown') { cam.cy += step; viewMode = 'free'; endFollow(); applyCamera(); }
+  else if (ev.key === '0') { viewMode = 'all'; endFollow(); setCamera(allTarget()); }
   else used = false;
   if (used) ev.preventDefault();
 });
@@ -1177,7 +1244,9 @@ function setHud(text) {
 }
 
 /* ------------------------------------------------------------------ route styles (widths are in map meters, so they follow the zoom) */
-function styleRoutes() {
+let routeKey = '';
+function styleRoutes(force) {                                      // the widths follow the zoom; written again only when the zoom or the phase changed
+  const key = cam.s + '|' + phase + '|' + cmpKey; if (!force && key === routeKey) return; routeKey = key;
   const sw = 1 / cam.s, rev = phase === 'reveal', f = v => (v * sw).toFixed(3), da = (12 * sw).toFixed(2) + ' ' + (8 * sw).toFixed(2);
   $('traceCase').setAttribute('stroke-width', f(10));
   $('trace').setAttribute('stroke-width', f(6));
@@ -1242,7 +1311,7 @@ function addStop(i) {
   trip.push(i); wgFocus = i;
   refreshTrip();
   const k = trip.length;
-  if (k === S.length && mqNarrow.matches) $('reveal').scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });   // on a phone: bring the red button into view
+  if (k === S.length && mqNarrow.matches && !fullOn) $('reveal').scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });   // on a phone: bring the red button into view
   announce(k === S.length ? t('annComplete', { n: S.length, dist: fmtDist(tripCost(trip, true)) })
     : t('annAdded', { k, id: S[i].id, name: S[i].name, dist: fmtDist(tripCost(trip, false)) }));
   return true;
@@ -1279,7 +1348,7 @@ document.addEventListener('pointerdown', ev => { if (!$('pickMenu').hidden && !$
 function refreshTrip() {
   const order = currentYouOrder(), k = order.length, n = S.length, done = k === n, building = phase === 'build';
   const cost = tripCost(order, done);
-  drawTrip(); styleRoutes();
+  drawTrip(); styleRoutes(true);
   if (building) { showBadges(trip, 'you', k - 1); pins.forEach((p, i) => p.g.classList.toggle('last', k > 0 && !done && trip[k - 1] === i)); sleighPos.show = false; placeSleigh(); }
   $('tripBox').classList.toggle('empty', building && k === 0);
   document.body.classList.toggle('revealing', phase === 'reveal');
@@ -1303,7 +1372,7 @@ function refreshTrip() {
     cap.textContent = k === 0 ? t('captionBuildEmpty') : (done ? t('captionBuildDone', { dist: fmtDist(cost) })
       : t('captionBuild', { k, n, id: S[order[k - 1]].id, name: S[order[k - 1]].name, dist: fmtDist(cost) }));
   }
-  refreshAttempts(); renderGraph(); fillTable(); syncInfo();
+  refreshAttempts(); renderGraph(); fillTable(); syncInfo(); updateMapAct();
 }
 function refreshAttempts() {
   const el = $('attemptsLine');
@@ -1422,8 +1491,33 @@ function distAt(tm) {
 }
 function reachedAt(tm) { let k = 0; while (k < anim.route.n && anim.arrive[k + 1] <= tm + 1e-9) k++; return k; }   // index of the last stop reached (0..n)
 
+/* The camera follows Santa while he drives (Dovid, 2026-12-22): it stays zoomed in enough to see the streets around him, and closer still in the
+   crowded town center (stops 7 to 11 lie within 200 m of each other), where the stars would otherwise run together. */
+const TC = (() => { const ids = [6, 7, 8, 9, 10]; return { X: ids.reduce((a, i) => a + S[i].X, 0) / ids.length, Y: ids.reduce((a, i) => a + S[i].Y, 0) / ids.length }; })();
+function followScale(X, Y) {
+  const r = Math.hypot(X - TC.X, Y - TC.Y), u = clamp((r - 250) / 300, 0, 1), near = 1 - u * u * (3 - 2 * u);   // 1 within 250 m of the middle of the center, 0 beyond 550 m
+  const span = 1000 + (450 - 1000) * near;                       // meters of map across the shorter side of the screen
+  return clamp(Math.min(W, H) / span, 0.08, 3.2);
+}
+const followTarget = () => ({ s: followScale(sleighPos.X, sleighPos.Y), cx: sleighPos.X, cy: sleighPos.Y });
+function startFollow() {                                         // from the start: the camera glides to Santa and then keeps up with him
+  anim.follow = true; $('follow').checked = true; viewMode = 'free';
+  setCamera(followTarget(), false, clamp(LEAD * 1000 / anim.speed, 200, 600));   // Santa waits LEAD seconds at the start: the camera arrives in that time
+}
+function followNow(instant) { if (anim.follow && anim.route && !anim.ended) setCamera(followTarget(), instant); }   // after a step or a jump with the buttons or the slider
+function routeBox() {                                            // the whole of Santa's route and every star, for the view at the end
+  const bb = bboxOf(ALL);
+  anim.route.poly.forEach(p => { bb.x0 = Math.min(bb.x0, p[0]); bb.x1 = Math.max(bb.x1, p[0]); bb.y0 = Math.min(bb.y0, p[1]); bb.y1 = Math.max(bb.y1, p[1]); });
+  return bb;
+}
+function zoomToRoute() {                                         // Santa is home: show the whole route (the comparison needs all of it in view)
+  endFollow(); viewMode = 'all';
+  setCamera(clearOfButtons(fitTarget(routeBox(), 46, 56), ALL), false, 900);
+}
+
 function doReveal(choice) {
   if (phase !== 'build') return;
+  if (!reduced()) setFull(true);                                  // the drive is shown in full screen (this runs inside the click, which browsers need to allow it)
   const startIdx = trip.length ? trip[0] : (choice !== undefined && choice !== '' ? +choice : 8);   // with no stops, the visitor chooses where Santa starts
   const complete = trip.length === S.length;
   yours = { order: trip.slice(), complete, cost: tripCost(trip, complete) };
@@ -1440,7 +1534,7 @@ function doReveal(choice) {
     makeChevrons(anim.route);
     for (const id of ['trace', 'traceCase']) $(id).setAttribute('d', '');
     anim.dk = -1;
-    anim.t = 0; anim.ended = false; anim.key = ''; anim.angle = null; anim.reached = -1;
+    anim.t = 0; anim.ended = false; anim.key = ''; anim.angle = null; anim.reached = -1; anim.finShown = false;
     cmpView = 'both'; cmpKey = ''; cmpData = null; badgesAreYours = false; chevHide = false;
     phase = 'reveal'; wgFocus = -2; closeInfo(false); hidePickMenu();
     $('player').hidden = false; $('result').hidden = true; $('seeResult').hidden = true; $('playerHint').hidden = !reduced();
@@ -1449,9 +1543,9 @@ function doReveal(choice) {
     fillResult();
     sleighPos.show = true;
     announce(t('annReveal'));
-    if (mqNarrow.matches) requestAnimationFrame(() => $('mapbox').scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' }));   // on a phone the map is above the button; after the new blocks are in place
+    if (mqNarrow.matches && !fullOn) requestAnimationFrame(() => $('mapbox').scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' }));   // on a phone the map is above the button; after the new blocks are in place
     if (reduced()) { setPlaying(false); render(); $('bNext').focus({ preventScroll: true }); }
-    else { setPlaying(true); render(); $('bPlay').focus({ preventScroll: true }); }
+    else { setPlaying(true); render(); startFollow(); (fullOn ? $('mapPlay') : $('bPlay')).focus({ preventScroll: true }); }
     updatePlayerButtons();
   }, 20);
 }
@@ -1464,7 +1558,7 @@ function clearSanta() {
   cmpKey = ''; cmpData = null; badgesAreYours = false; chevHide = false; $('cmp').style.display = 'none'; $('cmpBar').hidden = true;
   for (const id of ['trace', 'traceCase', 'you', 'youCase']) $(id).style.display = '';
   chevrons.splice(0).forEach(c => c.e.remove());
-  $('follow').checked = false; anim.follow = false;
+  endFollow(); anim.finShown = false; updateMapAct();
 }
 function resetAttempt() {
   clearSanta();
@@ -1487,10 +1581,10 @@ function tick(now) {
   const dt = Math.min(0.1, (now - anim.last) / 1000); anim.last = now;
   anim.t += dt * anim.speed;
   if (anim.t >= anim.T) { anim.t = anim.T; anim.playing = false; finishJourney(); }
-  render();
+  render(dt);
   if (anim.playing) anim.raf = requestAnimationFrame(tick);
 }
-function render() {
+function render(dt) {                                                   // dt (seconds) is given only by the animation loop; it moves the follow camera
   const r = anim.route;
   if (!r) return;
   const d = distAt(anim.t), p = pointAt(r, d);
@@ -1510,7 +1604,9 @@ function render() {
   if (dk !== anim.dk) { anim.dk = dk; const pd = partialD(r, d); $('trace').setAttribute('d', pd); $('traceCase').setAttribute('d', pd); }
   const fin = anim.t >= anim.arrive[r.n];
   applyCompare(fin);
-  chevrons.forEach(cv => { cv.e.style.display = cv.d <= d && !chevHide ? '' : 'none'; });
+  if (!fin) anim.finShown = false;
+  else if (!anim.finShown) { anim.finShown = true; zoomToRoute(); }       // Santa is home: zoom out to the whole route
+  chevrons.forEach(cv => { const show = cv.d <= d && !chevHide; if (cv.shown !== show) { cv.shown = show; cv.e.style.display = show ? '' : 'none'; } });
   // stops reached so far
   const k = reachedAt(anim.t);
   const atStop = anim.t >= anim.arrive[k] && (k === r.n || anim.t < anim.depart[k]);
@@ -1540,12 +1636,12 @@ function render() {
   const pr = $('progress');
   pr.value = Math.round(anim.t / anim.T * 1000);
   pr.setAttribute('aria-valuetext', t('progressText', { k: Math.min(k + 1, r.n), n: r.n }));
-  if (anim.follow && anim.playing) {
-    const f = 0.12;
-    cam.cx += (p[0] - cam.cx) * f; cam.cy += (p[1] - cam.cy) * f; cam.s += (Math.max(0.7, cam.s) - cam.s) * f;
-    viewMode = 'free';
-  }
-  if (anim.follow && anim.playing) applyCamera(); else placeSleigh();
+  if (anim.follow && anim.playing && dt && !camBusy && !fin) {
+    const kp = 1 - Math.exp(-dt * (4 + 2 * anim.speed)), kz = 1 - Math.exp(-dt * 2.2), ts = followScale(p[0], p[1]);   // a little looser at higher speeds
+    cam.cx += (p[0] - cam.cx) * kp; cam.cy += (p[1] - cam.cy) * kp;
+    cam.s = Math.exp(Math.log(cam.s) + (Math.log(ts) - Math.log(cam.s)) * kz);
+    viewMode = 'free'; applyCamera();
+  } else placeSleigh();
 }
 function setCaption(k, atStop) {
   const r = anim.route, n = r.n, cap = $('caption');
@@ -1581,6 +1677,7 @@ function finishJourney() {
   anim.key = '';
   render();
   updatePlayerButtons();
+  if (fullOn && !$('mapCompare').hidden) $('mapCompare').focus({ preventScroll: true });
   announce(t('annDone', { dist: fmtDist(anim.cost) }));
 }
 function updatePlayerButtons() {
@@ -1594,7 +1691,30 @@ function updatePlayerButtons() {
     const alt = ae === $('bNext') ? ($('seeResult').hidden ? $('bPrev') : $('seeResult')) : $('bNext');
     (alt.disabled || alt.hidden ? $('progress') : alt).focus({ preventScroll: true });
   }
+  updateMapAct();
 }
+/* the big button in the full-screen map: Show Santa's best route (all 15 chosen), Pause or Play (Santa is driving), Exit full screen and compare (he is home) */
+function updateMapAct() {
+  const rev = phase === 'reveal' && !!anim.route;
+  $('mapGo').hidden = !(phase === 'build' && trip.length === S.length);
+  $('mapPlay').hidden = !(rev && !anim.ended && !reduced());
+  $('mapPlay').textContent = anim.playing ? t('pause') : t('play');
+  $('mapCompare').hidden = !(rev && anim.ended);
+  $('mapCompare').textContent = cmpActive() ? t('fsCompare') : t('fullExit');
+}
+$('mapGo').onclick = () => $('reveal').click();
+$('mapPlay').onclick = () => { $('bPlay').click(); $('mapPlay').focus({ preventScroll: true }); };
+$('mapCompare').onclick = () => {
+  const browserFs = !!document.fullscreenElement;
+  setFull(false);
+  const arrive = () => {                                          // the map with the comparison under it, and the focus on the switch between the trips
+    mapbox.scrollIntoView({ block: mqNarrow.matches ? 'start' : 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
+    const f = $('cmpBar').hidden ? $('seeResult') : $('cmpBar').querySelector('button[data-view]');
+    if (f && !f.hidden) f.focus({ preventScroll: true });
+  };
+  requestAnimationFrame(arrive);
+  if (browserFs) setTimeout(arrive, 450);                         // leaving the browser's own full screen changes the window (and the focus) a moment later
+};
 $('bPlay').onclick = () => {
   if (!anim.route) return;
   if (anim.playing) { setPlaying(false); render(); return; }
@@ -1606,7 +1726,7 @@ $('bNext').onclick = () => {
   setPlaying(false);
   const nxt = anim.arrive.find(a => a > anim.t + 1e-6);
   anim.t = nxt === undefined ? anim.T : nxt;
-  if (anim.t >= anim.arrive[anim.route.n]) { render(); finishJourney(); } else render();
+  if (anim.t >= anim.arrive[anim.route.n]) { render(); finishJourney(); } else { render(); followNow(); }
   updatePlayerButtons();
 };
 $('bPrev').onclick = () => {
@@ -1614,13 +1734,13 @@ $('bPrev').onclick = () => {
   setPlaying(false);
   const k = reachedAt(anim.t);
   anim.t = anim.t > anim.arrive[k] + 0.3 ? anim.arrive[k] : anim.arrive[Math.max(0, k - 1)];
-  anim.ended = false; render(); updatePlayerButtons();
+  anim.ended = false; render(); followNow(); updatePlayerButtons();
 };
 $('progress').addEventListener('input', ev => {
   if (!anim.route) return;
   setPlaying(false);
   anim.t = +ev.target.value / 1000 * anim.T; anim.ended = false;
-  render(); updatePlayerButtons();
+  render(); followNow(true); updatePlayerButtons();
   if (anim.t >= anim.arrive[anim.route.n]) finishJourney();                  // dragging the slider to the end is the same as arriving home
 });
 $('speedBox').addEventListener('click', ev => {
@@ -1630,13 +1750,13 @@ $('speedBox').addEventListener('click', ev => {
 });
 $('follow').addEventListener('change', ev => {
   anim.follow = ev.target.checked;
-  if (anim.follow && anim.route) { viewMode = 'free'; setCamera({ s: Math.max(cam.s, 0.7), cx: sleighPos.X, cy: sleighPos.Y }); }
+  if (anim.follow && anim.route) { viewMode = 'free'; setCamera(followTarget()); }
 });
 $('replay').onclick = () => {
   if (!anim.route) return;
-  $('mapbox').scrollIntoView({ block: 'center', behavior: reduced() ? 'auto' : 'smooth' });
-  anim.t = 0; anim.ended = false; anim.key = ''; anim.reached = -1;
-  if (reduced()) { setPlaying(false); render(); updatePlayerButtons(); } else setPlaying(true);
+  anim.t = 0; anim.ended = false; anim.key = ''; anim.reached = -1; anim.finShown = false;
+  if (reduced()) { $('mapbox').scrollIntoView({ block: 'center', behavior: 'auto' }); setPlaying(false); render(); updatePlayerButtons(); }
+  else { setFull(true); setPlaying(true); render(); startFollow(); $('mapPlay').focus({ preventScroll: true }); }   // like the red button: the drive is shown in full screen
 };
 
 /* ------------------------------------------------------------------ the two trips side by side on the map:
@@ -1663,7 +1783,6 @@ function applyCompare(fin) {
   $('cmpBar').hidden = !on;
   chevHide = on && cmpView === 'you';
   if (!on) return;
-  if (was === 'off') { viewMode = 'all'; $('follow').checked = false; anim.follow = false; setCamera(allTarget()); }       // the comparison needs the whole map in view, whatever zoom the drive ended with
   if (!cmpData) cmpData = buildCmp();
   const d = cmpData.d, v = cmpView;
   const set = (id, dd) => { $(id).setAttribute('d', dd); $(id + 'Case').setAttribute('d', dd); };
@@ -1672,7 +1791,7 @@ function applyCompare(fin) {
   set('cmpYou', v === 'both' ? d.you : (v === 'you' ? d.you + d.both : ''));
   $('cmpBar').querySelectorAll('button[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === v ? 'true' : 'false'));
   fillCmpBar();
-  styleRoutes();
+  styleRoutes(true);
 }
 const legsText = k => k + ' ' + t(k === 1 ? 'legOne' : 'legMany');
 function fillCmpBar() {
@@ -1932,6 +2051,7 @@ const mqNarrow = window.matchMedia('(max-width: 900px)');
 /* ------------------------------------------------------------------ start */
 window.santaDebug = { targets: () => ({ all: allTarget(), center: centerTarget() }),   // for the tests
   fitAll: () => { viewMode = 'all'; setCamera(allTarget(), true); },   // for the tests
+  full: () => fullOn, follow: () => anim.follow, sleigh: () => Object.assign({}, sleighPos), followScale: followScale,   // for the tests
   skipToEnd: () => { if (!anim.route) return; setPlaying(false); anim.t = anim.T; finishJourney(); },   // only for the automated tests; the page has no such button
   TOT: TOT, S: S, fmt: fmtDist, setLang: setLang, cam: () => Object.assign({ W: W, H: H }, cam), ext: () => Object.assign({}, EXT), safe: () => Object.assign({}, safe), wgView: () => Object.assign({}, wgv),
   i18nGaps: () => Object.keys(I18N.en).filter(k => !(k in I18N.it)).concat(Object.keys(I18N.it).filter(k => !(k in I18N.en))),
